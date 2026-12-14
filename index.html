@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f0f11" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>myCards</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- JsBarcode for rendering crisp barcodes -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <!-- html5-qrcode for camera barcode scanning -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <h1>myCards</h1>
+    <div class="header-actions">
+      <button id="exportBtn" class="btn-secondary" title="Export backup" aria-label="Export cards">Export</button>
+      <button id="importBtn" class="btn-secondary" title="Import backup" aria-label="Import cards">Import</button>
+      <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+      <button id="addCardBtn" class="btn-primary" aria-label="Add new card">+ Add</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Wallet stack container -->
+    <div id="walletStack" class="wallet-stack"></div>
+    <p id="emptyState" class="empty-state hidden">No cards saved yet. Tap "+ Add" to create your first loyalty card.</p>
+  </main>
+
+  <!-- Barcode Viewer Modal -->
+  <div id="barcodeModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="barcodeModal"></div>
+    <div class="modal-content barcode-sheet">
+      <div id="viewerCardHeader" class="viewer-header">
+        <h2 id="viewerStoreName">Store Name</h2>
+        <button class="close-btn" data-close="barcodeModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="barcode-box"> 
+        <svg id="barcodeSvg"></svg>
+        <p id="viewerCardCode" class="code-text">0000000000</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Card Modal -->
+  <div id="formModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="formModal"></div>
+    <div class="modal-content form-sheet">
+      <div class="form-header">
+        <h2 id="formTitle">New Card</h2>
+        <button class="close-btn" data-close="formModal" aria-label="Close">&times;</button>
+      </div>
+
+      <!-- Camera Scanner Box (hidden until activated) -->
+      <div id="scannerContainer" class="scanner-container hidden">
+        <div id="reader"></div>
+        <button type="button" id="stopScanBtn" class="btn-secondary full-width">Cancel Scan</button>
+      </div>
+
+      <form id="cardForm">
+        <input type="hidden" id="cardId" />
+        
+        <label for="storeName">Store Name</label>
+        <input type="text" id="storeName" placeholder="e.g. Esselunga, Coop, Ikea" required autocomplete="off" />
+
+        <label for="cardCode">Barcode Number</label>
+        <div class="code-input-row">
+          <input type="text" id="cardCode" placeholder="e.g. 20049382910" required autocomplete="off" />
+          <button type="button" id="scanBtn" class="btn-scan" title="Scan barcode with camera">Scan</button>
+        </div>
+
+        <label for="cardColor">Card Color</label>
+        <div class="color-picker-row">
+          <input type="color" id="cardColor" value="#2563eb" />
+          <div class="preset-colors" id="presetColors">
+            <button type="button" class="swatch" data-color="#2563eb" style="background:#2563eb"></button>
+            <button type="button" class="swatch" data-color="#dc2626" style="background:#dc2626"></button>
+            <button type="button" class="swatch" data-color="#16a34a" style="background:#16a34a"></button>
+            <button type="button" class="swatch" data-color="#d97706" style="background:#d97706"></button>
+            <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed"></button>
+            <button type="button" class="swatch" data-color="#27272a" style="background:#27272a"></button>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="deleteCardBtn" class="btn-danger hidden">Delete</button>
+          <button type="submit" class="btn-primary save-btn">Save Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
