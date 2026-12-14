@@ -26,6 +26,9 @@ Built with a permanent dark theme and zero tracking, it works completely offline
 
 > **Important Note for Safari Users:** Safari automatically clears `localStorage` and offline caches if the web app is not opened for **7 consecutive days**. To avoid this, simply use **Google Chrome** instead of Safari, and keep a backup `.json` file using the **Export** button just in case.
 
+![Preview 1](images/preview1.png)
+![Preview 2](images/preview2.png)
+
 ---
 
 ## How to Use
