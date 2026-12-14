@@ -31,6 +31,18 @@
     <p id="emptyState" class="empty-state hidden">No cards saved yet. Tap "+ Add" to create your first loyalty card.</p>
   </main>
 
+  <!-- Subtle Bottom Footer -->
+  <footer class="app-footer">
+    <a href="https://github.com/MaarcooC/myCards/" target="_blank" rel="noopener noreferrer" class="footer-pill">
+      <img src="icons/github.png" alt="GitHub" class="footer-icon" />
+      <span>GitHub</span>
+    </a>
+    <button type="button" id="infoBtn" class="footer-pill" aria-label="App info">
+      <span class="info-badge">i</span>
+      <span>How it works</span>
+    </button>
+  </footer>
+
   <!-- Barcode Viewer Modal -->
   <div id="barcodeModal" class="modal hidden">
     <div class="modal-backdrop" data-close="barcodeModal"></div>
@@ -39,7 +51,7 @@
         <h2 id="viewerStoreName">Store Name</h2>
         <button class="close-btn" data-close="barcodeModal" aria-label="Close">&times;</button>
       </div>
-      <div class="barcode-box"> 
+      <div class="barcode-box">
         <svg id="barcodeSvg"></svg>
         <p id="viewerCardCode" class="code-text">0000000000</p>
       </div>
@@ -91,6 +103,28 @@
           <button type="submit" class="btn-primary save-btn">Save Card</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Info / How It Works Modal -->
+  <div id="infoModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="infoModal"></div>
+    <div class="modal-content info-sheet">
+      <div class="form-header">
+        <h2>About myCards</h2>
+        <button class="close-btn" data-close="infoModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="info-body">
+        <p><strong>100% Local &amp; Private:</strong> Your loyalty cards are stored directly inside your browser. No accounts, no servers, and zero ads.</p>
+        <p><strong>Works Offline:</strong> Once loaded, the app works even in airplane mode or inside supermarkets with no signal.</p>
+        <p><strong>Quick Tips:</strong></p>
+        <ul>
+          <li>Tap any card to open a bright barcode ready for checkout scanners.</li>
+          <li>Tap <strong>&#8942;</strong> on a card to edit its name, color, or delete it.</li>
+          <li>Use <strong>Export / Import</strong> to back up your cards to a JSON file.</li>
+          <li>Use <strong>Chrome</strong> instead of Safari to prevent automatic cache clearing after 7 days of inactivity.</li>
+        </ul>
+      </div>
     </div>
   </div>
 

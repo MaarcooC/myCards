@@ -12,6 +12,8 @@ const addCardBtn = document.getElementById("addCardBtn");
 const exportBtn = document.getElementById("exportBtn");
 const importBtn = document.getElementById("importBtn");
 const importFileInput = document.getElementById("importFileInput");
+const infoBtn = document.getElementById("infoBtn");
+const infoModal = document.getElementById("infoModal");
 
 // Viewer Modal Elements
 const barcodeModal = document.getElementById("barcodeModal");
@@ -70,7 +72,6 @@ function isValidEan13(code) {
  */
 function normalizeScannedCode(rawText) {
   const cleaned = rawText.trim();
-  // If 12 digits, check if prepending '0' produces a valid EAN-13 barcode
   if (/^\d{12}$/.test(cleaned) && isValidEan13("0" + cleaned)) {
     return "0" + cleaned;
   }
@@ -104,10 +105,8 @@ function renderWallet() {
       <div class="card-footer-preview">${escapeHtml(card.code)}</div>
     `;
 
-    // Open barcode viewer when tapping the card body
     cardEl.addEventListener("click", () => openBarcodeViewer(card));
 
-    // Open edit modal when tapping the three dots icon
     const dotsBtn = cardEl.querySelector(".menu-dots-btn");
     dotsBtn.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -126,7 +125,6 @@ function openBarcodeViewer(card) {
   viewerCardHeader.style.backgroundColor = card.color;
   viewerCardCode.textContent = card.code;
 
-  // Choose optimal barcode symbology based on code structure
   let barcodeFormat = "CODE128";
   if (isValidEan13(card.code)) {
     barcodeFormat = "EAN13";
@@ -144,7 +142,6 @@ function openBarcodeViewer(card) {
       margin: 10
     });
   } catch (err) {
-    // Fallback to CODE128 if specific format fails
     JsBarcode("#barcodeSvg", card.code, {
       format: "CODE128",
       lineColor: "#000000",
@@ -177,13 +174,10 @@ async function startScanner() {
         qrbox: { width: 250, height: 140 }
       },
       (decodedText) => {
-        // Restore leading zero if needed, then stop camera
         cardCodeInput.value = normalizeScannedCode(decodedText);
         stopScanner();
       },
-      () => {
-        // Ignore frame-by-frame scan misses
-      }
+      () => {}
     );
   } catch (err) {
     console.error("Camera error:", err);
@@ -245,7 +239,6 @@ function handleImportFile(event) {
         throw new Error("Invalid backup format.");
       }
 
-      // Validate items structure
       const validCards = imported
         .filter((item) => item && typeof item.name === "string" && typeof item.code === "string")
         .map((item) => ({
@@ -268,7 +261,6 @@ function handleImportFile(event) {
       console.error("Import error:", err);
       alert("Invalid JSON file. Please select a valid myCards backup.");
     } finally {
-      // Reset input so the same file can be selected again if needed
       importFileInput.value = "";
     }
   };
@@ -357,6 +349,7 @@ exportBtn.addEventListener("click", exportCardsToFile);
 importBtn.addEventListener("click", () => importFileInput.click());
 importFileInput.addEventListener("change", handleImportFile);
 addCardBtn.addEventListener("click", openAddModal);
+infoBtn.addEventListener("click", () => infoModal.classList.remove("hidden"));
 
 document.querySelectorAll(".swatch").forEach((swatch) => {
   swatch.addEventListener("click", () => {
