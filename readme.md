@@ -6,6 +6,12 @@ Built with a permanent dark theme and zero tracking, it works completely offline
 
 Try it here [myCards](https://maarcooc.github.io/myCards)
 
+<p align="center">
+  <img src="images/preview1.PNG" width="45%" alt="Preview 1" />
+  &nbsp;&nbsp;
+  <img src="images/preview2.PNG" width="45%" alt="Preview 2" />
+</p>
+
 ---
 
 ## Features
@@ -27,9 +33,6 @@ Try it here [myCards](https://maarcooc.github.io/myCards)
 4. **Offline Caching:** On first visit, `sw.js` caches the HTML, CSS, JavaScript, and external barcode libraries so the app can launch in airplane mode.
 
 > **Important Note for Safari Users:** Safari automatically clears `localStorage` and offline caches if the web app is not opened for **7 consecutive days**. To avoid this, simply use **Google Chrome** instead of Safari, and keep a backup `.json` file using the **Export** button just in case.
-
-![Preview 1](images/preview1.png)
-![Preview 2](images/preview2.png)
 
 ---
 
