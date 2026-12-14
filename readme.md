@@ -4,6 +4,8 @@
 
 Built with a permanent dark theme and zero tracking, it works completely offline and runs smoothly on both iOS and Android without requiring an app store installation.
 
+Try it here [myCards](https://maarcooc.github.io/myCards)
+
 ---
 
 ## Features
