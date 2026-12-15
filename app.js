@@ -5,6 +5,11 @@ const STORAGE_KEY = "myCards_data_v1";
 let cards = [];
 let html5QrScanner = null;
 
+// Drag-and-drop state
+let dragState = null;
+let suppressNextCardClick = false;
+const activeGhosts = new Set();
+
 // DOM Elements
 const walletStack = document.getElementById("walletStack");
 const emptyState = document.getElementById("emptyState");
@@ -79,14 +84,33 @@ function normalizeScannedCode(rawText) {
 }
 
 /**
- * Render all cards in the overlapping wallet stack
+ * Safely and idempotently remove a floating ghost card from the DOM
  */
-// Stato del drag-and-drop
-let dragState = null;
-let suppressNextCardClick = false;
+function destroyGhost(ghostObj) {
+  if (!ghostObj) return;
+  if (ghostObj.cleanupTimer) {
+    clearTimeout(ghostObj.cleanupTimer);
+    ghostObj.cleanupTimer = null;
+  }
+  if (ghostObj.onTransitionEnd && ghostObj.el) {
+    ghostObj.el.removeEventListener("transitionend", ghostObj.onTransitionEnd);
+  }
+  if (ghostObj.el && ghostObj.el.parentNode) {
+    ghostObj.el.parentNode.removeChild(ghostObj.el);
+  }
+  activeGhosts.delete(ghostObj);
+}
 
 /**
- * Riordina l'array cards spostando l'elemento da fromIndex a toIndex
+ * Remove any orphan ghost cards remaining in the DOM
+ */
+function cleanupOrphanGhosts() {
+  activeGhosts.forEach((g) => destroyGhost(g));
+  document.querySelectorAll(".loyalty-card-ghost").forEach((el) => el.remove());
+}
+
+/**
+ * Reorder cards array by moving item from fromIndex to toIndex
  */
 function reorderCards(fromIndex, toIndex) {
   if (
@@ -105,63 +129,109 @@ function reorderCards(fromIndex, toIndex) {
 }
 
 /**
- * Aggiorna gli z-index in base all'ordine attuale dell'array cards
+ * Update z-index values according to current cards order
  */
 function syncCardZIndexes() {
   const cardEls = walletStack.querySelectorAll(".loyalty-card");
   cardEls.forEach((el, idx) => {
-    if (!el.classList.contains("dragging")) {
-      el.style.zIndex = idx + 1;
-    }
+    el.style.zIndex = idx + 1;
   });
 }
 
 /**
- * Calcola l'indice di destinazione in base alla posizione verticale del puntatore
+ * Compute target index in both directions (up and down) based on dragged card center Y
  */
-function getTargetIndexFromPointerY(pointerY, draggedIndex) {
+function computeTargetIndex(dragCenterY, currentIndex) {
   const cardEls = Array.from(walletStack.querySelectorAll(".loyalty-card"));
-  let targetIndex = cardEls.length - 1;
+  if (cardEls.length <= 1) return currentIndex;
+
+  let bestIndex = currentIndex;
 
   for (let i = 0; i < cardEls.length; i++) {
+    if (i === currentIndex) continue;
+
     const rect = cardEls[i].getBoundingClientRect();
-    const midpointY = rect.top + rect.height / 2;
-    if (pointerY < midpointY) {
-      targetIndex = i;
-      break;
+    const otherCenterY = rect.top + rect.height / 2;
+
+    if (i > currentIndex && dragCenterY > otherCenterY + 10) {
+      bestIndex = Math.max(bestIndex, i);
+    } else if (i < currentIndex && dragCenterY < otherCenterY - 10) {
+      bestIndex = Math.min(bestIndex, i);
     }
   }
 
-  return Math.max(0, Math.min(draggedIndex < targetIndex ? targetIndex : targetIndex, cards.length - 1));
+  return bestIndex;
 }
 
 /**
- * Avvia il trascinamento di una carta
+ * Create a floating ghost card that follows pointer movement without DOM reflow jumps
+ */
+function createFloatingCard(sourceCardEl, rect, offsetX, offsetY) {
+  cleanupOrphanGhosts();
+
+  const ghost = sourceCardEl.cloneNode(true);
+  ghost.classList.remove("loyalty-card", "drag-placeholder");
+  ghost.classList.add("loyalty-card-ghost");
+
+  ghost.style.width = `${rect.width}px`;
+  ghost.style.height = `${rect.height}px`;
+  ghost.style.left = `${rect.left}px`;
+  ghost.style.top = `${rect.top}px`;
+  ghost.style.zIndex = 999;
+
+  const dots = ghost.querySelector(".menu-dots-btn");
+  if (dots) dots.remove();
+
+  document.body.appendChild(ghost);
+
+  const ghostObj = {
+    el: ghost,
+    baseLeft: rect.left,
+    baseTop: rect.top,
+    height: rect.height,
+    offsetX,
+    offsetY,
+    cleanupTimer: null,
+    onTransitionEnd: null
+  };
+
+  activeGhosts.add(ghostObj);
+  return ghostObj;
+}
+
+/**
+ * Start dragging a card
  */
 function handleCardPointerDown(event, cardEl, cardId) {
-  // Ignora click/tap sul tasto opzioni o pulsanti interni
   if (event.target.closest(".menu-dots-btn")) return;
-  // Ignora tasto destro del mouse
   if (event.pointerType === "mouse" && event.button !== 0) return;
 
   const startIndex = cards.findIndex((c) => c.id === cardId);
   if (startIndex === -1) return;
 
-  cardEl.setPointerCapture(event.pointerId);
+  const rect = cardEl.getBoundingClientRect();
+
+  try {
+    cardEl.setPointerCapture(event.pointerId);
+  } catch (_) {
+    // Ignore if pointer capture is not supported/available
+  }
 
   dragState = {
     pointerId: event.pointerId,
     cardId,
-    cardEl,
+    sourceEl: cardEl,
+    rect,
     startX: event.clientX,
     startY: event.clientY,
     currentIndex: startIndex,
-    isDragging: false
+    isDragging: false,
+    ghost: null
   };
 }
 
 /**
- * Aggiorna posizione visiva e ordine durante il trascinamento
+ * Update floating card position and reorder stack slots during drag
  */
 function handleCardPointerMove(event) {
   if (!dragState || event.pointerId !== dragState.pointerId) return;
@@ -170,65 +240,103 @@ function handleCardPointerMove(event) {
   const deltaY = event.clientY - dragState.startY;
   const distance = Math.hypot(deltaX, deltaY);
 
-  // Soglia di 8px per distinguere il drag da un semplice tap
   if (!dragState.isDragging && distance > 8) {
     dragState.isDragging = true;
     suppressNextCardClick = true;
-    dragState.cardEl.classList.add("dragging");
-    dragState.cardEl.style.zIndex = cards.length + 10;
+
+    dragState.sourceEl.classList.add("drag-placeholder");
+
+    dragState.ghost = createFloatingCard(
+      dragState.sourceEl,
+      dragState.rect,
+      dragState.startX - dragState.rect.left,
+      dragState.startY - dragState.rect.top
+    );
   }
 
-  if (!dragState.isDragging) return;
+  if (!dragState.isDragging || !dragState.ghost) return;
 
-  // Muove la carta seguendo il dito/cursore
-  dragState.cardEl.style.transform = `translate3d(${deltaX * 0.25}px, ${deltaY}px, 0) scale(1.03)`;
+  const clampedDx = Math.max(-24, Math.min(24, deltaX * 0.35));
+  dragState.ghost.el.style.transform = `translate3d(${clampedDx}px, ${deltaY}px, 0) scale(1.03) rotate(${clampedDx * 0.04}deg)`;
+
+  const ghostRect = dragState.ghost.el.getBoundingClientRect();
+  const dragCenterY = ghostRect.top + ghostRect.height / 2;
 
   const activeIndex = cards.findIndex((c) => c.id === dragState.cardId);
   if (activeIndex === -1) return;
 
-  const newIndex = getTargetIndexFromPointerY(event.clientY, activeIndex);
+  const newIndex = computeTargetIndex(dragCenterY, activeIndex);
   if (newIndex !== activeIndex) {
     reorderCards(activeIndex, newIndex);
     dragState.currentIndex = newIndex;
 
-    // Riordina i nodi nel DOM mantenendo la carta trascinata al suo posto
     const allCards = Array.from(walletStack.querySelectorAll(".loyalty-card"));
-    const draggedNode = dragState.cardEl;
-    const withoutDragged = allCards.filter((el) => el !== draggedNode);
+    const placeholderNode = dragState.sourceEl;
+    const withoutPlaceholder = allCards.filter((el) => el !== placeholderNode);
 
-    if (newIndex >= withoutDragged.length) {
-      walletStack.appendChild(draggedNode);
+    if (newIndex >= withoutPlaceholder.length) {
+      walletStack.appendChild(placeholderNode);
     } else {
-      walletStack.insertBefore(draggedNode, withoutDragged[newIndex]);
+      walletStack.insertBefore(placeholderNode, withoutPlaceholder[newIndex]);
     }
 
     syncCardZIndexes();
-    dragState.cardEl.style.zIndex = cards.length + 10;
   }
 }
 
 /**
- * Conclude o annulla il trascinamento
+ * Finish or cancel dragging and cleanly settle the ghost card
  */
 function handleCardPointerUp(event) {
   if (!dragState || event.pointerId !== dragState.pointerId) return;
 
   const wasDragging = dragState.isDragging;
-  const cardEl = dragState.cardEl;
+  const sourceEl = dragState.sourceEl;
+  const ghost = dragState.ghost;
 
-  if (cardEl.hasPointerCapture(event.pointerId)) {
-    cardEl.releasePointerCapture(event.pointerId);
+  if (sourceEl.hasPointerCapture(event.pointerId)) {
+    try {
+      sourceEl.releasePointerCapture(event.pointerId);
+    } catch (_) {
+      // Ignore if already released
+    }
   }
 
-  cardEl.classList.remove("dragging");
-  cardEl.style.transform = "";
   dragState = null;
 
-  if (wasDragging) {
-    renderWallet();
-    setTimeout(() => {
-      suppressNextCardClick = false;
-    }, 0);
+  if (wasDragging && ghost && ghost.el) {
+    const targetRect = sourceEl.getBoundingClientRect();
+    const landDx = targetRect.left - ghost.baseLeft;
+    const landDy = targetRect.top - ghost.baseTop;
+
+    let finished = false;
+    const finalizeLanding = () => {
+      if (finished) return;
+      finished = true;
+      destroyGhost(ghost);
+      renderWallet();
+      setTimeout(() => {
+        suppressNextCardClick = false;
+      }, 30);
+    };
+
+    ghost.onTransitionEnd = (e) => {
+      if (e.target === ghost.el && e.propertyName === "transform") {
+        finalizeLanding();
+      }
+    };
+
+    ghost.el.addEventListener("transitionend", ghost.onTransitionEnd);
+    ghost.cleanupTimer = setTimeout(finalizeLanding, 220);
+
+    requestAnimationFrame(() => {
+      if (!ghost.el || finished) return;
+      ghost.el.classList.add("landing");
+      ghost.el.style.transform = `translate3d(${landDx}px, ${landDy}px, 0) scale(1) rotate(0deg)`;
+    });
+  } else {
+    sourceEl.classList.remove("drag-placeholder");
+    cleanupOrphanGhosts();
   }
 }
 
@@ -236,6 +344,7 @@ function handleCardPointerUp(event) {
  * Render all cards in the overlapping wallet stack
  */
 function renderWallet() {
+  cleanupOrphanGhosts();
   walletStack.innerHTML = "";
 
   if (cards.length === 0) {
