@@ -28,9 +28,10 @@ Try it here [myCards](https://maarcooc.github.io/myCards)
 ## How It Works
 
 1. **Data Storage:** All card details (store name, barcode number, and color) are saved locally in your browser's `localStorage`. No external servers or accounts are involved.
-2. **Barcode Generation:** Uses [JsBarcode](https://github.com/lindell/JsBarcode) to dynamically render crisp SVG barcodes from your saved numbers.
-3. **Camera Scanning:** Uses [html5-qrcode](https://github.com/mebjas/html5-qrcode) to decode barcodes via the browser's camera API.
-4. **Offline Caching:** On first visit, `sw.js` caches the HTML, CSS, JavaScript, and external barcode libraries so the app can launch in airplane mode.
+2. **Custom Card Order:** Long-press and drag cards up or down to organize your wallet stack, with your preferred order saved automatically.
+3. **Barcode Generation:** Uses [JsBarcode](https://github.com/lindell/JsBarcode) to dynamically render crisp SVG barcodes from your saved numbers.
+4. **Camera Scanning:** Uses [html5-qrcode](https://github.com/mebjas/html5-qrcode) to decode barcodes via the browser's camera API.
+5. **Offline Caching:** On first visit, `sw.js` caches the HTML, CSS, JavaScript, and external barcode libraries so the app can launch in airplane mode.
 
 > **Important Note for Safari Users:** Safari automatically clears `localStorage` and offline caches if the web app is not opened for **7 consecutive days**. To avoid this, simply use **Google Chrome** instead of Safari, and keep a backup `.json` file using the **Export** button just in case.
 
