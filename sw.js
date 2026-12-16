@@ -1,4 +1,4 @@
-const CACHE_NAME = "myCards-cache-v1";
+const CACHE_NAME = "myCards-cache-v2";
 
 // All local files and external CDN libraries needed to run offline
 const ASSETS_TO_CACHE = [
