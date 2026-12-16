@@ -91,7 +91,6 @@ main {
 }
 
 /* Wallet Stacked Cards */
-/* Wallet Stacked Cards */
 .wallet-stack {
   display: flex;
   flex-direction: column;
@@ -115,7 +114,7 @@ main {
     0 -8px 20px rgba(0, 0, 0, 0.48),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
   cursor: grab;
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
   transition:
     transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
@@ -227,47 +226,6 @@ main {
   letter-spacing: 1.6px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-.loyalty-card:active {
-  transform: translateY(-6px);
-}
-
-.card-top-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.card-store-title {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #ffffff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-right: 12px;
-}
-
-.menu-dots-btn {
-  background: rgba(0, 0, 0, 0.22);
-  border: none;
-  color: #ffffff;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  font-size: 1.25rem;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.menu-dots-btn:hover {
-  background: rgba(0, 0, 0, 0.4);
 }
 
 .empty-state {

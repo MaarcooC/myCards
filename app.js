@@ -1,6 +1,11 @@
 // Storage key used in browser localStorage
 const STORAGE_KEY = "myCards_data_v1";
 
+// Long-press duration before drag mode activates (ms)
+const LONG_PRESS_MS = 250;
+// Movement threshold before long-press is canceled (px)
+const SCROLL_CANCEL_THRESHOLD_PX = 8;
+
 // Application state
 let cards = [];
 let html5QrScanner = null;
@@ -8,6 +13,7 @@ let html5QrScanner = null;
 // Drag-and-drop state
 let dragState = null;
 let suppressNextCardClick = false;
+let previousBodyOverflow = "";
 const activeGhosts = new Set();
 
 // DOM Elements
@@ -81,6 +87,35 @@ function normalizeScannedCode(rawText) {
     return "0" + cleaned;
   }
   return cleaned;
+}
+
+/**
+ * Lock page scrolling while drag mode is active
+ */
+function lockPageScroll() {
+  if (!dragState || dragState.scrollLocked) return;
+  previousBodyOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+  dragState.scrollLocked = true;
+}
+
+/**
+ * Restore page scrolling when drag mode ends or is canceled
+ */
+function unlockPageScroll() {
+  if (!dragState || !dragState.scrollLocked) return;
+  document.body.style.overflow = previousBodyOverflow;
+  dragState.scrollLocked = false;
+}
+
+/**
+ * Clear pending long-press timer if still active
+ */
+function clearLongPressTimer(state) {
+  if (state && state.longPressTimer) {
+    clearTimeout(state.longPressTimer);
+    state.longPressTimer = null;
+  }
 }
 
 /**
@@ -200,7 +235,39 @@ function createFloatingCard(sourceCardEl, rect, offsetX, offsetY) {
 }
 
 /**
- * Start dragging a card
+ * Activate drag mode after long-press succeeds
+ */
+function activateDragMode(state) {
+  if (!state || state.isDragging) return;
+
+  state.isDragging = true;
+  suppressNextCardClick = true;
+
+  try {
+    state.sourceEl.setPointerCapture(state.pointerId);
+  } catch (_) {
+    // Ignore if pointer capture is not supported/available
+  }
+
+  lockPageScroll();
+  state.sourceEl.classList.add("drag-placeholder");
+
+  state.ghost = createFloatingCard(
+    state.sourceEl,
+    state.rect,
+    state.startX - state.rect.left,
+    state.startY - state.rect.top
+  );
+
+  // Apply immediate subtle lift using latest pointer coordinates
+  const deltaX = state.lastX - state.startX;
+  const deltaY = state.lastY - state.startY;
+  const clampedDx = Math.max(-24, Math.min(24, deltaX * 0.35));
+  state.ghost.el.style.transform = `translate3d(${clampedDx}px, ${deltaY}px, 0) scale(1.03) rotate(${clampedDx * 0.04}deg)`;
+}
+
+/**
+ * Prepare pointer gesture; drag starts only after long-press timer fires
  */
 function handleCardPointerDown(event, cardEl, cardId) {
   if (event.target.closest(".menu-dots-btn")) return;
@@ -209,52 +276,62 @@ function handleCardPointerDown(event, cardEl, cardId) {
   const startIndex = cards.findIndex((c) => c.id === cardId);
   if (startIndex === -1) return;
 
-  const rect = cardEl.getBoundingClientRect();
-
-  try {
-    cardEl.setPointerCapture(event.pointerId);
-  } catch (_) {
-    // Ignore if pointer capture is not supported/available
+  // If a previous drag state somehow remained, clean it up first
+  if (dragState) {
+    clearLongPressTimer(dragState);
+    unlockPageScroll();
+    dragState = null;
   }
 
-  dragState = {
+  const rect = cardEl.getBoundingClientRect();
+  const state = {
     pointerId: event.pointerId,
     cardId,
     sourceEl: cardEl,
     rect,
     startX: event.clientX,
     startY: event.clientY,
+    lastX: event.clientX,
+    lastY: event.clientY,
     currentIndex: startIndex,
     isDragging: false,
-    ghost: null
+    scrollLocked: false,
+    ghost: null,
+    longPressTimer: null
   };
+
+  state.longPressTimer = setTimeout(() => {
+    if (dragState === state) {
+      activateDragMode(state);
+    }
+  }, LONG_PRESS_MS);
+
+  dragState = state;
 }
 
 /**
- * Update floating card position and reorder stack slots during drag
+ * Cancel pending long-press if user moves/scrolls before timer expires;
+ * otherwise update floating card position and reorder stack slots
  */
 function handleCardPointerMove(event) {
   if (!dragState || event.pointerId !== dragState.pointerId) return;
 
+  dragState.lastX = event.clientX;
+  dragState.lastY = event.clientY;
+
   const deltaX = event.clientX - dragState.startX;
   const deltaY = event.clientY - dragState.startY;
-  const distance = Math.hypot(deltaX, deltaY);
 
-  if (!dragState.isDragging && distance > 8) {
-    dragState.isDragging = true;
-    suppressNextCardClick = true;
-
-    dragState.sourceEl.classList.add("drag-placeholder");
-
-    dragState.ghost = createFloatingCard(
-      dragState.sourceEl,
-      dragState.rect,
-      dragState.startX - dragState.rect.left,
-      dragState.startY - dragState.rect.top
-    );
+  if (!dragState.isDragging) {
+    const distance = Math.hypot(deltaX, deltaY);
+    if (distance > SCROLL_CANCEL_THRESHOLD_PX) {
+      clearLongPressTimer(dragState);
+      dragState = null;
+    }
+    return;
   }
 
-  if (!dragState.isDragging || !dragState.ghost) return;
+  if (!dragState.ghost) return;
 
   const clampedDx = Math.max(-24, Math.min(24, deltaX * 0.35));
   dragState.ghost.el.style.transform = `translate3d(${clampedDx}px, ${deltaY}px, 0) scale(1.03) rotate(${clampedDx * 0.04}deg)`;
@@ -290,9 +367,12 @@ function handleCardPointerMove(event) {
 function handleCardPointerUp(event) {
   if (!dragState || event.pointerId !== dragState.pointerId) return;
 
-  const wasDragging = dragState.isDragging;
-  const sourceEl = dragState.sourceEl;
-  const ghost = dragState.ghost;
+  const currentState = dragState;
+  clearLongPressTimer(currentState);
+
+  const wasDragging = currentState.isDragging;
+  const sourceEl = currentState.sourceEl;
+  const ghost = currentState.ghost;
 
   if (sourceEl.hasPointerCapture(event.pointerId)) {
     try {
@@ -302,9 +382,16 @@ function handleCardPointerUp(event) {
     }
   }
 
+  unlockPageScroll();
   dragState = null;
 
-  if (wasDragging && ghost && ghost.el) {
+  if (!wasDragging) {
+    sourceEl.classList.remove("drag-placeholder");
+    cleanupOrphanGhosts();
+    return;
+  }
+
+  if (ghost && ghost.el) {
     const targetRect = sourceEl.getBoundingClientRect();
     const landDx = targetRect.left - ghost.baseLeft;
     const landDy = targetRect.top - ghost.baseTop;
@@ -315,9 +402,6 @@ function handleCardPointerUp(event) {
       finished = true;
       destroyGhost(ghost);
       renderWallet();
-      setTimeout(() => {
-        suppressNextCardClick = false;
-      }, 30);
     };
 
     ghost.onTransitionEnd = (e) => {
@@ -337,6 +421,7 @@ function handleCardPointerUp(event) {
   } else {
     sourceEl.classList.remove("drag-placeholder");
     cleanupOrphanGhosts();
+    renderWallet();
   }
 }
 
@@ -374,7 +459,10 @@ function renderWallet() {
     cardEl.addEventListener("pointercancel", handleCardPointerUp);
 
     cardEl.addEventListener("click", () => {
-      if (suppressNextCardClick) return;
+      if (suppressNextCardClick) {
+        suppressNextCardClick = false;
+        return;
+      }
       openBarcodeViewer(card);
     });
 
