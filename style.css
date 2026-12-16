@@ -94,29 +94,91 @@ main {
 .wallet-stack {
   display: flex;
   flex-direction: column;
-  padding-bottom: 30px;
+  padding-top: 8px;
+  padding-bottom: 36px;
 }
 
 .loyalty-card {
   position: relative;
-  height: 150px;
+  height: 148px;
   border-radius: var(--radius);
   padding: 18px 20px;
-  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.45);
-  cursor: pointer;
-  transition: transform 0.2s ease, filter 0.2s ease;
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.04) 45%,
+    rgba(0, 0, 0, 0.18) 100%
+  );
+  background-blend-mode: overlay;
+  box-shadow:
+    0 -8px 20px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.2s ease;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  will-change: transform;
 }
 
 .loyalty-card:not(:first-child) {
-  margin-top: -86px;
+  margin-top: -84px;
 }
 
-.loyalty-card:active {
-  transform: translateY(-6px);
+@media (hover: hover) {
+  .loyalty-card:hover:not(.drag-placeholder) {
+    transform: translateY(-6px);
+    box-shadow:
+      0 -10px 24px rgba(0, 0, 0, 0.58),
+      inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  }
+}
+
+.loyalty-card:active:not(.drag-placeholder) {
+  transform: translateY(-4px) scale(0.99);
+}
+
+/* Slot occupato dalla carta in trascinamento */
+.loyalty-card.drag-placeholder {
+  opacity: 0.28;
+  filter: grayscale(0.4);
+  border: 1.5px dashed rgba(255, 255, 255, 0.45);
+  box-shadow: none;
+  transform: none !important;
+}
+
+/* Carta fluttuante durante il drag */
+.loyalty-card-ghost {
+  position: fixed;
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  background-image: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.05) 45%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+  background-blend-mode: overlay;
+  box-shadow:
+    0 22px 42px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  will-change: transform;
+  filter: brightness(1.06);
+}
+
+.loyalty-card-ghost.landing {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .card-top-row {
@@ -126,10 +188,10 @@ main {
 }
 
 .card-store-title {
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   font-weight: 700;
   color: #ffffff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -137,8 +199,8 @@ main {
 }
 
 .menu-dots-btn {
-  background: rgba(0, 0, 0, 0.22);
-  border: none;
+  background: rgba(0, 0, 0, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: #ffffff;
   width: 34px;
   height: 34px;
@@ -150,17 +212,20 @@ main {
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .menu-dots-btn:hover {
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.45);
+  transform: scale(1.05);
 }
 
 .card-footer-preview {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.75);
-  letter-spacing: 1.5px;
-  font-family: monospace;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.82);
+  letter-spacing: 1.6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .empty-state {
